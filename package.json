@@ -1,7 +1,7 @@
 {
   "name": "stock-ticker-stream-deck-plugin",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "engines": {
     "node": ">=24"
   },

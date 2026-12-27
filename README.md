@@ -23,6 +23,23 @@ The dashed line marks the reference price. The dot, clock and moon on the price 
 
 If a chart fails, the button shows the same provider's price and **daily change** with a warning. `ACCESS` means the provider denied access. `NO CHART` means history is unavailable. For quote errors, check the key (`API KEY`), symbol (`NO DATA`), request quota (`LIMIT`) or connection (`OFFLINE`).
 
+### Risk Radar (2.2)
+
+Drag **Risk Radar** onto a free key. Tap to cycle views, or use several keys and leave each on a different view. This action uses Yahoo daily adjusted closes independently of any Finnhub key. It checks for new data every 15 minutes while visible, excludes the current session until 20 minutes after the scheduled close, and shows the data date as DD/MM. Missing observations in the last 21 SPY sessions or prices over five days old suppress the signal.
+
+Both rows show changes over 5 and 20 trading sessions. For ratios, the change is the ending ratio divided by its starting value, minus one, expressed as a percentage.
+
+| Key | Interpretation |
+| --- | --- |
+| RISK | Experimental summary. ON if SPY, CYC / DEF and SPY / GLD each gain over 0.5%. OFF if all three fall more than 0.5%. Otherwise MIX. Each row is independent. |
+| CYC / DEF | Equal initial weights within each basket. XLY, XLI and XLF divided by XLP, XLU and XLV. |
+| SPY / GLD | US large-cap equities relative to gold. |
+| XLY / XLP | Consumer discretionary relative to consumer staples. |
+| RSP / SPY | Equal-weight S&P 500 relative to cap-weighted exposure. The EW badge summarizes the 20-session change using the same ±0.5% band. |
+| SPY | Standalone performance of the equity benchmark. |
+
+The rule describes relative price moves. It is an unvalidated heuristic and cannot measure fund subscriptions or redemptions. The sector baskets are a selection, and gold may move for reasons unrelated to investor risk appetite.
+
 ### Upgrading from 2.0
 
 Earlier builds could write Finnhub keys to local plugin logs and include them in exported profiles, even on Yahoo buttons. Rotate any previously configured key. Review old logs, exports and backups before sharing them.

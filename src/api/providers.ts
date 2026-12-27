@@ -23,6 +23,7 @@ export type Series = {
 export class MarketError extends Error {}
 
 type YahooChart = {
+  timestamp?: number[];
   meta: {
     regularMarketPrice?: number;
     regularMarketTime?: number;
@@ -30,7 +31,10 @@ type YahooChart = {
     chartPreviousClose?: number;
     currentTradingPeriod?: { regular?: { start: number; end: number } };
   };
-  indicators?: { quote?: { close?: (number | null)[] }[] };
+  indicators?: {
+    quote?: { close?: (number | null)[] }[];
+    adjclose?: { adjclose?: (number | null)[] }[];
+  };
 };
 type FinnhubQuote = { c?: number; pc?: number; t?: number };
 type Candles = { c?: number[]; t?: number[] };
@@ -138,13 +142,14 @@ export async function getSeries(
   return { points, basePrice, changePercent };
 }
 
-function yahooChart(symbol: string, range: SeriesRange, timestamp?: number): Promise<YahooChart> {
-  const ttl = range === "day" ? MINUTE : 60 * MINUTE;
+function yahooChart(symbol: string, range: SeriesRange | "radar", timestamp?: number): Promise<YahooChart> {
+  const ttl = range === "day" ? MINUTE : range === "radar" ? 15 * MINUTE : 60 * MINUTE;
   const day = range !== "day" && timestamp ? Math.floor(timestamp / DAY) : 0;
   return yahooCharts(JSON.stringify([symbol, range, day]), ttl, async () => {
     const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
     url.search = new URLSearchParams({
-      interval: intervals[range], range: ranges[range], includePrePost: "false"
+      interval: range === "radar" ? "1d" : intervals[range],
+      range: range === "radar" ? "3mo" : ranges[range], includePrePost: "false"
     }).toString();
     const data = await fetchJson<{ chart?: { result?: YahooChart[] } }>(url, {
       "User-Agent": "stock-ticker-stream-deck-plugin/2"
@@ -156,6 +161,21 @@ function yahooChart(symbol: string, range: SeriesRange, timestamp?: number): Pro
 }
 
 const easternDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+export async function adjustedCloses(symbol: string): Promise<Map<string, number>> {
+  const chart = await yahooChart(symbol, "radar");
+  const prices = chart.indicators?.adjclose?.[0]?.adjclose;
+  const regular = chart.meta.currentTradingPeriod?.regular;
+  const history = new Map<string, number>();
+  const now = Date.now() / 1000;
+  if (!prices || !regular?.start || !regular.end) throw new MarketError("NO DATA");
+  for (const [i, time] of (chart.timestamp ?? []).entries()) {
+    // Today's daily candle may still be changing. Allow time for delayed feeds.
+    if (!time || time > now || (time >= regular.start && now < regular.end + 20 * 60)) continue;
+    if (validPrice(prices[i])) history.set(tradingDate(time), prices[i]);
+  }
+  return history;
+}
+
 function tradingDate(seconds: number): string {
   return easternDate.format(seconds * 1000);
 }

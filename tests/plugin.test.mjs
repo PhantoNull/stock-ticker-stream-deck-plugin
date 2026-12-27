@@ -87,6 +87,16 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   send("willDisappear", {controller: "Keypad"});
   await delay(400);
   assert.ok(!messages.some(m => m.event === "setImage" && image(m).includes("SLOW")));
+  const radar = (event, settings) => socket.send(JSON.stringify({
+    action: manifest.Actions[1].UUID, event, context: "radar", device: "device",
+    payload: {controller: "Keypad", coordinates: {row: 0, column: 2}, settings}
+  }));
+  radar("willAppear", {});
+  await waitFor("setImage", m => m.context === "radar" && image(m).includes("MIX"));
+  radar("keyDown", {});
+  radar("keyDown", {});
+  await waitFor("setImage", m => m.context === "radar" && image(m).includes("SPY / GLD"));
+  await waitFor("setSettings", m => m.context === "radar" && m.payload.view === 2);
   for (const m of messages.filter(m => m.event !== "setGlobalSettings")) {
     assert.ok(!JSON.stringify(m).includes(apiKey), "Credential leaked to " + m.event);
   }
