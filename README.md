@@ -1,59 +1,55 @@
-# stock-ticker-stream-deck-plugin
+# Stocks for Stream Deck
 
-<p align="center">
-  <img src="./docs/preview.png" alt="Stocks v2 preview" width="720" />
-</p>
+Track one instrument per button on Stream Deck 7.1 or newer. Choose a view in the property inspector or press the button to cycle through price, day, month and year. Visible buttons refresh every five minutes.
 
-Stream Deck plugin for stock quotes, provider selection, and multi-view charts, now based on the official Elgato SDK.
+![Eight example keys rendered with synthetic prices](./docs/tiles.svg)
 
-## Current capabilities
+## Getting started
 
-- provider per key: `Finnhub` or `Yahoo`
-- tap-to-cycle views on the device:
-  - `1` quote
-  - `2` daily chart
-  - `3` monthly chart
-  - `4` yearly chart
-- per-key settings persisted through the official Property Inspector flow
-- automatic refresh for configured tiles
-- official Elgato SDK runtime with TypeScript + Rollup
+Download the `.streamDeckPlugin` file from [Releases](https://github.com/PhantoNull/stock-ticker-stream-deck-plugin/releases) and open it in Stream Deck. Drag **Stocks** onto a key and enter a symbol. The inspector supports English and Italian. It previews the same image as the button and displays the provider's quote time in your local time zone when available.
 
-## Requirements
+- **Yahoo** is the default for new buttons. No key is needed. Try `AAPL`, `BTC-USD` or `EURUSD=X`. The chart endpoint is unofficial and can change or throttle requests.
+- **Finnhub** requires a personal key. Enter it and press **Save key**. The [Stock Candles endpoint](https://finnhub.io/docs/api) requires Premium access. Market status uses the US exchange.
+- Quotes may be delayed. The refresh interval does not indicate the age of the last trade.
 
-- Node.js
-- Stream Deck desktop app 7.1+
-- `@elgato/cli`
+### Reading a key
 
-## Development workflow
+| View | Percentage reference |
+| --- | --- |
+| Price and D | Previous close. The chart uses intraday samples for the latest session. |
+| M and Y | Close before the trailing month or year, falling back to the first available close. |
 
-Install dependencies for the active implementation:
+The dashed line marks the reference price. The dot, clock and moon on the price view indicate regular hours, pre-market and after-hours or closed. No icon means the session is unknown.
+
+If a chart fails, the button shows the same provider's price and **daily change** with a warning. `ACCESS` means the provider denied access. `NO CHART` means history is unavailable. For quote errors, check the key (`API KEY`), symbol (`NO DATA`), request quota (`LIMIT`) or connection (`OFFLINE`).
+
+### Upgrading from 2.0
+
+Earlier builds could write Finnhub keys to local plugin logs and include them in exported profiles, even on Yahoo buttons. Rotate any previously configured key. Review old logs, exports and backups before sharing them.
+
+Starting with 2.1, each button migrates its old key when it first appears. Visit each page and profile before exporting. The token goes to [plugin global settings](https://docs.elgato.com/streamdeck/sdk/guides/settings/) and each button retains a reference. Identical legacy keys and duplicated buttons share a credential. Replacing or forgetting that credential affects every button using it. On another computer, re-enter the key. To remove an unused key on a Yahoo button, temporarily select Finnhub, press **Forget key**, then return to Yahoo.
+
+## Development
+
+Use Node.js 24 and npm. The Stream Deck CLI is installed locally.
 
 ```sh
-npm install
-```
-
-Use the standard local workflow:
-
-```sh
-npm run build
-npm run validate
+npm ci
+npm run check
 npm run link
 ```
 
-## Repository layout
+Link once on the development machine. Run `npm run watch` while editing, then `npm run restart` to load the new bundle. The development link points to the working tree. Switching branches can change the plugin that Stream Deck loads.
 
-- [src](./src): plugin runtime, data providers, and rendering
-- [com.exension.stocks.v2.sdPlugin](./com.exension.stocks.v2.sdPlugin): active plugin manifest, assets, and property inspector
-- [docs](./docs): repository documentation assets such as preview images
-- [package.json](./package.json): plugin build and development scripts
+| Command | Result |
+| --- | --- |
+| `npm test` | Type check, bundle with esbuild and run offline tests, including an SDK WebSocket simulation |
+| `npm run check` | Run tests and validate with the Elgato CLI |
+| `npm run preview` | Regenerate the sample grid from the SVG renderer |
+| `npm run pack` | Run all checks and write the installer to `release/` |
 
-## Notes
+### Pull requests and releases
 
-- `Yahoo` does not require an API key.
-- `Finnhub` requires an API key and some historical endpoints may depend on the account tier.
-- The legacy Go implementation has been removed from the repository.
+Branch from an updated `master`. Use a short-lived branch and open a pull request. CI audits dependencies and uploads the validated package for seven days. GitHub deletes the remote branch after merge. Use `git fetch --prune` to remove stale tracking references.
 
-## Known follow-ups
-
-- tighten TypeScript/Node typing in the v2 toolchain
-- align `D/M/Y` percentage anchors with stricter financial semantics
+For a release, update the version in `package.json`, the lockfile and the four-part manifest version together. After merge, run **Release** with the matching tag (for example `v2.1.0`) or push that tag. Publishing is separate from PR validation.

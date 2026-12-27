@@ -3,7 +3,7 @@
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
   "Description": "Stream Deck plugin for stock quotes and multi-view charts.",
-  "Version": "2.0.1.0",
+  "Version": "2.1.0.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",
@@ -12,8 +12,7 @@
   "SupportURL": "https://github.com/PhantoNull/stock-ticker-stream-deck-plugin/issues",
   "CodePath": "bin/plugin.js",
   "Nodejs": {
-    "Version": "24",
-    "Debug": "enabled"
+    "Version": "24"
   },
   "SDKVersion": 2,
   "Software": {
@@ -33,6 +32,9 @@
     {
       "UUID": "com.exension.stocks.v2.symbol",
       "Name": "Stocks",
+      "Controllers": [
+        "Keypad"
+      ],
       "Tooltip": "Stock quotes and multi-view charts.",
       "Icon": "imgs/icon",
       "PropertyInspectorPath": "ui/stocks.html",

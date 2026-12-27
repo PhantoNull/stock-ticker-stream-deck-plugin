@@ -4,82 +4,70 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to create and release, for example v2.0.1
+        description: Version matching package.json, for example v2.1.0
         required: true
       release_name:
         description: Optional release title
         required: false
   push:
-    tags:
-      - "v*"
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
 
 jobs:
   build-pack-release:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-
-      - name: Resolve release metadata
-        id: meta
-        shell: bash
+      - name: Verify release tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-            if [ -n "${{ inputs.release_name }}" ]; then
-              echo "release_name=${{ inputs.release_name }}" >> "$GITHUB_OUTPUT"
-            else
-              echo "release_name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-            echo "release_name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          expected="v$(node -p 'require("./package.json").version')"
+          if [[ "$TAG" != "$expected" ]]; then
+            echo "Expected tag $expected" >&2
+            exit 1
           fi
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build plugin
-        run: npm run build
-
-      - name: Validate plugin
-        run: npm run validate
-
-      - name: Pack plugin
-        run: npm run pack
-
-      - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "Tag already exists. Run the original tag workflow instead." >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run pack
+      - uses: actions/upload-artifact@v7
         with:
-          name: streamdeck-plugin-package
+          name: stocks-plugin
           path: release/*.streamDeckPlugin
+          if-no-files-found: error
 
-      - name: Create and push tag
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag "${{ steps.meta.outputs.tag }}"
-          git push origin "${{ steps.meta.outputs.tag }}"
-
-      - name: Publish GitHub release asset
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
+  publish:
+    needs: build-pack-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ${{ steps.meta.outputs.release_name }}
-          files: release/*.streamDeckPlugin
+          name: stocks-plugin
+          path: release
+      - name: Publish validated package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          TITLE: ${{ inputs.release_name || inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" release/*.streamDeckPlugin \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TITLE" --generate-notes

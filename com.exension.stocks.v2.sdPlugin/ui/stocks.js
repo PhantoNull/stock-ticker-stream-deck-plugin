@@ -1,139 +1,135 @@
-let websocket = null;
-let uuid = null;
-let actionInfo = {};
-let currentSettings = {};
+function connectElgatoStreamDeckSocket(port, uuid, registerEvent, info, actionInfo) {
+  const { action, payload } = JSON.parse(actionInfo);
+  const settings = payload.settings || {};
+  const italian = JSON.parse(info).application?.language?.startsWith("it");
+  const tr = (en, it) => italian ? it : en;
+  document.documentElement.lang = tr("en", "it");
+  const byId = id => document.getElementById(id);
+  const fields = document.querySelector("fieldset");
+  const symbol = byId("symbol");
+  const provider = byId("provider");
+  const key = byId("apikey");
+  const save = byId("save");
+  const forget = byId("forget");
+  const status = byId("status");
+  const preview = byId("preview");
+  const views = document.querySelectorAll("#views button");
+  let hasKey = false;
+  let timer;
+  let savedSymbol = symbol.value = settings.symbol || "";
+  provider.value = settings.provider ?? (settings.symbol || settings.apiKey || settings.apikey ? "finnhub" : "yahoo");
+  symbol.labels[0].textContent = tr("Symbol", "Simbolo");
+  key.labels[0].textContent = tr("API key", "Chiave API");
+  byId("view-label").textContent = tr("View", "Vista");
+  views[0].textContent = tr("Price", "Prezzo");
+  views[1].textContent = tr("1D", "1G");
+  views[3].textContent = tr("1Y", "1A");
+  save.textContent = tr("Save key", "Salva");
+  forget.textContent = tr("Forget key", "Rimuovi");
 
-const fields = {
-  symbol: null,
-  provider: null,
-  apikey: null,
-  help: null,
-};
-const saveTimers = {
-  symbol: null,
-  apikey: null,
-};
-
-function connectElgatoStreamDeckSocket(
-  inPort,
-  inUUID,
-  inRegisterEvent,
-  inInfo,
-  inActionInfo
-) {
-  uuid = inUUID;
-  actionInfo = JSON.parse(inActionInfo);
-
-  JSON.parse(inInfo);
-  cacheElements();
-  bindEvents();
-  applySettings(actionInfo && actionInfo.payload ? actionInfo.payload.settings || {} : {});
-
-  websocket = new WebSocket(`ws://localhost:${inPort}`);
-  websocket.onopen = function () {
-    websocket.send(
-      JSON.stringify({
-        event: inRegisterEvent,
-        uuid: inUUID,
-      })
-    );
+  function display() {
+    const yahoo = provider.value === "yahoo";
+    key.hidden = key.labels[0].hidden = byId("controls").hidden = yahoo;
+    key.placeholder = hasKey ? tr("Key saved · enter to replace", "Salvata · inserisci per sostituire")
+      : tr("Enter Finnhub key", "Inserisci la chiave Finnhub");
+    save.disabled = !key.value.trim();
+    forget.disabled = !hasKey;
+    byId("help").textContent = yahoo
+      ? tr("No API key needed. Try AAPL, BTC-USD or EURUSD=X.", "Senza chiave API. Prova AAPL, BTC-USD o EURUSD=X.")
+      : tr("Charts need Premium. Key changes apply to all buttons sharing it.",
+        "Grafici solo con Premium. Le modifiche alla chiave valgono per tutti i tasti che la usano.");
+  }
+  function selectView(view) {
+    for (const button of views) button.setAttribute("aria-pressed", String(Number(button.value) === view));
+  }
+  const notices = {
+    "SAVE ERROR": tr("Could not save. Try again.", "Salvataggio fallito. Riprova."),
+    "API KEY": tr("Check your key.", "Verifica la chiave API."),
+    "NO DATA": tr("Check the symbol and provider.", "Verifica simbolo e provider."),
+    "NO CHART": tr("No chart. Showing daily change.", "Grafico assente. Variazione giornaliera."),
+    ACCESS: tr("Check plan access.", "Controlla i permessi del piano."),
+    LIMIT: tr("Request limit reached.", "Limite di richieste raggiunto."),
+    OFFLINE: tr("Provider unreachable.", "Provider non raggiungibile.")
   };
 
-  websocket.onmessage = function (evt) {
-    const message = JSON.parse(evt.data);
-    if (message.event !== "sendToPropertyInspector" || !message.payload) {
-      return;
+  const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+  socket.onopen = () => {
+    socket.send(JSON.stringify({ event: registerEvent, uuid }));
+    fields.disabled = false;
+  };
+  socket.onclose = () => {
+    fields.disabled = true;
+    key.value = "";
+    status.textContent = tr("Disconnected. Select again.", "Disconnesso. Riseleziona il tasto.");
+  };
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.event !== "sendToPropertyInspector" || !message.payload) return;
+    const update = message.payload;
+    if (typeof update.hasKey === "boolean") hasKey = update.hasKey;
+    if (update.view) selectView(update.view);
+    display();
+    if (update.image !== undefined) {
+      preview.hidden = !update.image;
+      if (update.image) preview.src = update.image;
+      byId("timestamp").textContent = update.timestamp
+        ? tr("Quote · ", "Prezzo · ") + new Date(update.timestamp * 1000).toLocaleString(
+          document.documentElement.lang, { dateStyle: "short", timeStyle: "short" })
+        : "";
     }
-
-    applySettings(message.payload);
-  };
-}
-
-function cacheElements() {
-  fields.symbol = document.querySelector("#symbol input");
-  fields.provider = document.querySelector("#provider select");
-  fields.apikey = document.querySelector("#apikey input");
-  fields.help = document.getElementById("provider-help");
-  document.querySelector(".sdpi-wrapper").classList.remove("hidden");
-}
-
-function bindEvents() {
-  fields.symbol.addEventListener("input", function () {
-    const next = fields.symbol.value.trim().toUpperCase();
-    fields.symbol.value = next;
-    queueSetting("symbol", next, "symbol");
-  });
-
-  fields.provider.addEventListener("change", function () {
-    sendSetting("provider", fields.provider.value);
-    syncProviderUI(fields.provider.value);
-  });
-
-  fields.apikey.addEventListener("input", function () {
-    const next = fields.apikey.value.trim();
-    fields.apikey.value = next;
-    queueSetting("apikey", next, "apikey");
-  });
-}
-
-function applySettings(payload) {
-  currentSettings = {
-    ...currentSettings,
-    ...payload,
+    status.textContent = update.notice === "ACCESS" && update.timestamp
+      ? tr("Chart restricted. Daily change shown.", "Grafico riservato. Variazione giornaliera.")
+      : notices[update.notice] || "";
   };
 
-  if (typeof payload.symbol === "string") {
-    fields.symbol.value = payload.symbol;
+  // Send only edited fields. The plugin owns title and credential references.
+  function send(patch) {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    status.textContent = tr("Updating…", "Aggiornamento…");
+    preview.hidden = true;
+    byId("timestamp").textContent = "";
+    socket.send(JSON.stringify({ event: "sendToPlugin", action, context: uuid, payload: patch }));
   }
-  if (typeof payload.provider === "string") {
-    fields.provider.value = payload.provider;
+  function flushSymbol() {
+    clearTimeout(timer);
+    const value = symbol.value.trim().toUpperCase();
+    if (value !== savedSymbol) {
+      send({ symbol: value });
+      savedSymbol = value;
+    }
   }
-  if (typeof payload.apiKey === "string") {
-    fields.apikey.value = payload.apiKey;
-  } else if (typeof payload.apikey === "string") {
-    fields.apikey.value = payload.apikey;
-  }
-
-  syncProviderUI(fields.provider.value);
-}
-
-function syncProviderUI(provider) {
-  const isYahoo = provider === "yahoo";
-  fields.apikey.disabled = isYahoo;
-  fields.apikey.placeholder = isYahoo ? "Not required for Yahoo" : "Enter Finnhub API key";
-  fields.help.textContent = isYahoo
-    ? "Yahoo does not require an API key."
-    : "Finnhub requires an API key.";
-}
-
-function queueSetting(key, value, timerKey) {
-  if (saveTimers[timerKey]) {
-    clearTimeout(saveTimers[timerKey]);
-  }
-
-  saveTimers[timerKey] = setTimeout(function () {
-    sendSetting(key, value);
-    saveTimers[timerKey] = null;
-  }, 250);
-}
-
-function sendSetting(key, value) {
-  const nextSettings = {
-    ...currentSettings,
-    [key === "apikey" ? "apiKey" : key]: value,
+  symbol.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(flushSymbol, 400);
   };
-
-  currentSettings = nextSettings;
-
-  if (!websocket || websocket.readyState !== WebSocket.OPEN) {
-    return;
+  symbol.onchange = flushSymbol;
+  window.addEventListener("pagehide", flushSymbol);
+  provider.onchange = () => {
+    key.value = "";
+    send({ provider: provider.value });
+    display();
+  };
+  for (const button of views) {
+    button.onclick = () => {
+      const view = Number(button.value);
+      selectView(view);
+      send({ view });
+    };
   }
-
-  websocket.send(
-    JSON.stringify({
-      event: "setSettings",
-      context: uuid,
-      payload: nextSettings,
-    })
-  );
+  key.oninput = () => { save.disabled = !key.value.trim(); };
+  key.onkeydown = (event) => {
+    if (event.key === "Enter") save.click();
+  };
+  save.onclick = () => {
+    if (key.value.trim()) send({ apiKey: key.value.trim() });
+    key.value = "";
+    display();
+  };
+  forget.onclick = () => {
+    key.value = "";
+    send({ apiKey: "" });
+    display();
+  };
+  selectView(settings.view || 1);
+  display();
 }

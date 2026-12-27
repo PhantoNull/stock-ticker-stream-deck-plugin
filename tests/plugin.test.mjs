@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { WebSocketServer } from "ws";
+
+const dir = "com.exension.stocks.v2.sdPlugin";
+const manifest = JSON.parse(readFileSync(join(dir, "manifest.json")));
+const action = manifest.Actions[0].UUID;
+
+test("manifest and package agree on the release version", () => {
+  const pkg = JSON.parse(readFileSync("package.json"));
+  assert.equal(manifest.Version, pkg.version + ".0");
+});
+
+test("SDK handshake, secret migration, chart fallback and stale key events", {timeout: 15000}, async t => {
+  const cwd = mkdtempSync(join(tmpdir(), "stocks-test-"));
+  copyFileSync(join(dir, "manifest.json"), join(cwd, "manifest.json"));
+  const server = new WebSocketServer({port: 0, host: "127.0.0.1"});
+  await once(server, "listening");
+  const connected = once(server, "connection");
+  const info = {application: {version: "7.1.0.0", language: "en"}, devices: [{id: "device", type: 0}]};
+  const child = spawn(process.execPath, [
+    "--import", new URL("mock-market.mjs", import.meta.url).href,
+    resolve(dir, manifest.CodePath), "-port", String(server.address().port),
+    "-pluginUUID", manifest.UUID, "-registerEvent", "registerPlugin", "-info", JSON.stringify(info)
+  ], {cwd, windowsHide: true});
+  const closed = once(child, "close");
+  t.after(async () => {
+    child.kill();
+    for (const client of server.clients) client.terminate();
+    server.close();
+    await closed;
+    rmSync(cwd, {recursive: true, force: true});
+  });
+  let logs = "";
+  for (const pipe of [child.stdout, child.stderr]) pipe.on("data", chunk => { logs += chunk; });
+  const [socket] = await Promise.race([connected, closed.then(() => { throw Error("Plugin exited during startup"); })]);
+  const messages = [];
+  socket.on("message", data => messages.push(JSON.parse(data)));
+  const send = (event, payload = {}, context = "key") =>
+    socket.send(JSON.stringify({event, payload, context, action, device: "device"}));
+  const appear = (settings, context) => send("willAppear", {
+    controller: "Keypad", coordinates: {row: 0, column: 0}, settings
+  }, context);
+  async function waitFor(event, match = () => true) {
+    for (let i = 0; i < 300; i++) {
+      const message = messages.find(m => m.event === event && match(m));
+      if (message) return message;
+      await delay(10);
+    }
+    assert.fail("Missing " + event + " after " + messages.map(m => m.event).join(", "));
+  }
+  const image = m => decodeURIComponent(m.payload.image ?? "");
+  await waitFor("registerPlugin");
+  const apiKey = "simulated-private-key";
+  appear({symbol: "AAPL", apiKey, provider: "finnhub", view: 2});
+  appear({symbol: "OTHER", apikey: apiKey, provider: "yahoo"}, "other");
+  const request = await waitFor("getGlobalSettings");
+  socket.send(JSON.stringify({event: "didReceiveGlobalSettings", id: request.id, payload: {settings: {}}}));
+  const globals = await waitFor("setGlobalSettings");
+  const migrated = await waitFor("setSettings", m => m.context === "key");
+  assert.equal(globals.payload.finnhubKeys[migrated.payload.keyId], apiKey);
+  const other = await waitFor("setSettings", m => m.context === "other");
+  assert.equal(other.payload.keyId, migrated.payload.keyId);
+  const fallback = await waitFor("setImage", m => image(m).includes("ACCESS"));
+  assert.match(image(fallback), /110\.00/);
+  send("propertyInspectorDidAppear");
+  await waitFor("sendToPropertyInspector", m => m.payload.hasKey);
+  send("keyDown", {settings: {}});
+  send("keyDown", {settings: {}});
+  await waitFor("setSettings", m => m.payload.view === 4);
+  send("sendToPlugin", {symbol: "SLOW", provider: "yahoo"});
+  await waitFor("setSettings", m => m.payload.symbol === "SLOW");
+  send("sendToPlugin", {symbol: "FAST"});
+  const latest = await waitFor("setImage", m => image(m).includes("FAST"));
+  assert.match(image(latest), />Y<\/text>/);
+  send("sendToPlugin", {symbol: "FAIL"});
+  await waitFor("setImage", m => image(m).includes("OFFLINE"));
+  send("sendToPlugin", {apiKey: ""});
+  await waitFor("sendToPropertyInspector", m => !m.payload.hasKey);
+  send("sendToPlugin", {symbol: "SLOW"});
+  send("willDisappear", {controller: "Keypad"});
+  await delay(400);
+  assert.ok(!messages.some(m => m.event === "setImage" && image(m).includes("SLOW")));
+  for (const m of messages.filter(m => m.event !== "setGlobalSettings")) {
+    assert.ok(!JSON.stringify(m).includes(apiKey), "Credential leaked to " + m.event);
+  }
+  for (const file of readdirSync(join(cwd, "logs"))) logs += readFileSync(join(cwd, "logs", file), "utf8");
+  assert.match(logs, /OFFLINE/);
+  assert.ok(!logs.includes(apiKey), "Credential leaked to logs");
+});

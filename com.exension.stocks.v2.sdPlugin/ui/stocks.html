@@ -2,41 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Stocks v2 Settings</title>
-  <link rel="stylesheet" href="css/sdpi.css" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src ws://127.0.0.1:*; form-action 'none'; base-uri 'none'" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stocks</title>
   <link rel="stylesheet" href="css/local.css" />
 </head>
 <body>
-  <div class="sdpi-wrapper hidden">
-    <div class="sdpi-heading">Stock Ticker v2</div>
-
-    <div class="sdpi-item" id="symbol">
-      <div class="sdpi-item-label">Symbol</div>
-      <input class="sdpi-item-value" type="text" name="symbol" placeholder="MSFT, AAPL, NVDA" style="text-transform:uppercase" />
+  <fieldset disabled>
+    <label for="symbol">Symbol</label>
+    <input id="symbol" placeholder="AAPL" maxlength="48" autocomplete="off" spellcheck="false" />
+    <label for="provider">Provider</label>
+    <select id="provider">
+      <option value="yahoo">Yahoo</option>
+      <option value="finnhub">Finnhub</option>
+    </select>
+    <label for="apikey">API key</label>
+    <input id="apikey" type="password" autocomplete="off" spellcheck="false" maxlength="256" />
+    <div id="controls">
+      <button id="save" disabled>Save key</button>
+      <button id="forget" disabled>Forget key</button>
     </div>
-
-    <div class="sdpi-item" id="provider">
-      <div class="sdpi-item-label">Provider</div>
-      <select class="sdpi-item-value select" name="provider">
-        <option value="finnhub">Finnhub</option>
-        <option value="yahoo">Yahoo</option>
-      </select>
+    <div id="view-label">View</div>
+    <div id="views" role="group" aria-labelledby="view-label">
+      <button value="1">Price</button>
+      <button value="2">1D</button>
+      <button value="3">1M</button>
+      <button value="4">1Y</button>
     </div>
-
-    <div class="sdpi-item" id="apikey">
-      <div class="sdpi-item-label">API Key</div>
-      <input class="sdpi-item-value" type="text" name="apikey" />
+    <img id="preview" width="72" height="72" alt="" hidden />
+    <div id="detail" role="status">
+      <strong id="status"></strong>
+      <div id="timestamp"></div>
+      <small id="help"></small>
     </div>
-
-    <div class="sdpi-item">
-      <div class="sdpi-item-label">Notes</div>
-      <div class="sdpi-item-value">
-        <small id="provider-help">Finnhub requires an API key. Yahoo does not.</small>
-      </div>
-    </div>
-  </div>
-
+  </fieldset>
   <script src="stocks.js"></script>
 </body>
 </html>
