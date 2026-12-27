@@ -25,6 +25,26 @@ input, select, button {
   font: inherit;
   padding: 5px 7px;
 }
+/* Stream Deck 8 on Windows can show a blank native popup. Keep the
+   select and render its picker inside the inspector on supported engines. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select, select::picker(select) { appearance: base-select; }
+  select::picker(select) {
+    box-sizing: border-box;
+    max-height: min(126px, 70vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    background: #343434;
+    color: #f1f1f1;
+    font: inherit;
+    border: 1px solid #686868;
+    border-radius: 4px;
+    padding: 2px;
+  }
+  select option { box-sizing: border-box; min-height: 24px; padding: 3px 6px; }
+  select option:checked { background: #34516e; }
+  select option:hover, select option:focus-visible { background: #515151; }
+}
 #symbol { text-transform: uppercase; }
 #pinned { justify-self: start; margin: 0; width: 16px; height: 16px; accent-color: #c8e2ff; }
 input::placeholder { color: #bfbfbf; }
