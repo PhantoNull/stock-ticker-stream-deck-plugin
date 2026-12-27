@@ -2,6 +2,11 @@
 import { setTimeout as delay } from "node:timers/promises";
 
 globalThis.fetch = async (url, init) => {
+  if (url.hostname === "fred.stlouisfed.org") {
+    const dates = Array.from({length: 42}, (_, i) =>
+      new Date(Date.now() - (42 - i) * 86400000).toISOString().slice(0, 10));
+    return new Response(["observation_date,BAMLH0A0HYM2", ...dates.map(d => d + ",3.55")].join("\n"));
+  }
   if (url.hostname === "finnhub.io") {
     if (url.searchParams.has("token") || !init.headers["X-Finnhub-Token"]) {
       throw new Error("Invalid credential transport");

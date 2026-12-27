@@ -26,6 +26,7 @@ input, select, button {
   padding: 5px 7px;
 }
 #symbol { text-transform: uppercase; }
+#pinned { justify-self: start; margin: 0; width: 16px; height: 16px; accent-color: #c8e2ff; }
 input::placeholder { color: #bfbfbf; }
 #controls, #detail { grid-column: 2; }
 #view-label { text-align: right; color: #bcbcbc; }

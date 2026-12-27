@@ -3,7 +3,7 @@
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
   "Description": "Stream Deck plugin for stock quotes and multi-view charts.",
-  "Version": "2.2.0.0",
+  "Version": "2.3.0.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",
@@ -52,7 +52,8 @@
     {
       "UUID": "com.exension.stocks.v2.radar",
       "Name": "Risk Radar",
-      "Tooltip": "Tap to cycle through risk sentiment, cyclical vs defensive sectors, stocks vs gold, consumer spending and equal weight.",
+      "Tooltip": "Compare volatility, credit, equity sectors and metals over 5 and 20 sessions. Tap to cycle or pin a view.",
+      "PropertyInspectorPath": "ui/radar.html",
       "Icon": "imgs/icon",
       "Controllers": [
         "Keypad"

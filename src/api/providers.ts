@@ -69,6 +69,7 @@ const yahooCharts = requestCache<YahooChart>();
 const finnhubQuotes = requestCache<FinnhubQuote>();
 const sessions = requestCache<{ session?: string; isOpen?: boolean }>();
 const histories = requestCache<History>();
+const spreads = requestCache<Map<string, number>>();
 
 function accountId(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -161,6 +162,33 @@ function yahooChart(symbol: string, range: SeriesRange | "radar", timestamp?: nu
 }
 
 const easternDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+// FRED quotes ICE BofA US High Yield OAS in percentage points.
+// Ignore missing observations and non-trading month-end marks.
+export function parseHighYield(csv: string): Map<string, number> {
+  const [header, ...rows] = csv.trim().split(/\r?\n/);
+  if (header !== "observation_date,BAMLH0A0HYM2") throw new MarketError("NO DATA");
+  const history = new Map<string, number>();
+  for (const row of rows) {
+    const match = /^(\d{4}-\d{2}-\d{2}),(\d+(?:\.\d+)?)$/.exec(row);
+    if (!match) continue;
+    const date = new Date(match[1] + "T00:00:00Z");
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) continue;
+    if (date.getUTCDay() % 6 === 0 || date.getTime() > Date.now()) continue;
+    history.set(match[1], Math.round(Number(match[2]) * 100));
+  }
+  if (!history.size) throw new MarketError("NO DATA");
+  return history;
+}
+
+export function highYieldSpreads(): Promise<Map<string, number>> {
+  return spreads("BAMLH0A0HYM2", 15 * MINUTE, async () => {
+    const url = new URL("https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2");
+    url.searchParams.set("cosd", new Date(Date.now() - 90 * DAY * 1000).toISOString().slice(0, 10));
+    const response = await request(url, { Accept: "text/csv" });
+    return parseHighYield(await response.text());
+  });
+}
+
 export async function adjustedCloses(symbol: string): Promise<Map<string, number>> {
   const chart = await yahooChart(symbol, "radar");
   const prices = chart.indicators?.adjclose?.[0]?.adjclose;
@@ -224,7 +252,7 @@ async function finnhub<T>(path: string, params: Record<string, string>, token: s
   return fetchJson<T>(url, { "X-Finnhub-Token": token });
 }
 
-async function fetchJson<T>(url: URL, headers: Record<string, string>): Promise<T> {
+async function request(url: URL, headers: Record<string, string>): Promise<Response> {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(10_000), redirect: "error" });
   if (!response.ok) {
     switch (response.status) {
@@ -235,5 +263,9 @@ async function fetchJson<T>(url: URL, headers: Record<string, string>): Promise<
       default: throw new MarketError("OFFLINE");
     }
   }
-  return await response.json() as T;
+  return response;
+}
+
+async function fetchJson<T>(url: URL, headers: Record<string, string>): Promise<T> {
+  return await (await request(url, headers)).json() as T;
 }

@@ -97,6 +97,21 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   radar("keyDown", {});
   await waitFor("setImage", m => m.context === "radar" && image(m).includes("SPY / GLD"));
   await waitFor("setSettings", m => m.context === "radar" && m.payload.view === 2);
+  const configure = patch => socket.send(JSON.stringify({
+    action: manifest.Actions[1].UUID, event: "sendToPlugin", context: "radar", device: "device", payload: patch
+  }));
+  radar("propertyInspectorDidAppear", {});
+  configure({view: 7});
+  await waitFor("setImage", m => m.context === "radar" && image(m).includes("355 bp"));
+  configure({pinned: true});
+  await waitFor("sendToPropertyInspector", m => m.payload.view === 7 && m.payload.pinned && m.payload.image);
+  radar("keyDown", {});
+  configure({view: 11});
+  await waitFor("setImage", m => m.context === "radar" && image(m).includes("HYG / IEF"));
+  assert.ok(!messages.some(m => m.event === "setSettings" && m.context === "radar" && m.payload.view === 8));
+  configure({pinned: false});
+  radar("keyDown", {});
+  await waitFor("setSettings", m => m.context === "radar" && m.payload.view === 0 && !m.payload.pinned);
   for (const m of messages.filter(m => m.event !== "setGlobalSettings")) {
     assert.ok(!JSON.stringify(m).includes(apiKey), "Credential leaked to " + m.event);
   }

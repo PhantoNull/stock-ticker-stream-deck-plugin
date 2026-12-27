@@ -23,11 +23,13 @@ The dashed line marks the reference price. The dot, clock and moon on the price 
 
 If a chart fails, the button shows the same provider's price and **daily change** with a warning. `ACCESS` means the provider denied access. `NO CHART` means history is unavailable. For quote errors, check the key (`API KEY`), symbol (`NO DATA`), request quota (`LIMIT`) or connection (`OFFLINE`).
 
-### Risk Radar (2.2)
+### Risk Radar (2.3)
 
-Drag **Risk Radar** onto a free key. Tap to cycle views, or use several keys and leave each on a different view. This action uses Yahoo daily adjusted closes independently of any Finnhub key. It checks for new data every 15 minutes while visible, excludes the current session until 20 minutes after the scheduled close, and shows the data date as DD/MM. Missing observations in the last 21 SPY sessions or prices over five days old suppress the signal.
+Drag **Risk Radar** onto a free key. Select an indicator in the inspector or tap to cycle through the twelve views. Enable **Pin view** to prevent accidental changes. You can still change a pinned view in the inspector. Use multiple keys to compare indicators side by side.
 
-Both rows show changes over 5 and 20 trading sessions. For ratios, the change is the ending ratio divided by its starting value, minus one, expressed as a percentage.
+Visible keys check for new data every 15 minutes. The date on each key is the observation date in DD/MM format. The Yahoo views use daily adjusted closes and SPY's US trading calendar. They exclude the current session until 20 minutes after its scheduled close. Missing prices in the 21-session window or a last observation more than five days old suppress that reading. HY OAS uses FRED's own publication dates. No Finnhub token is needed.
+
+Both rows show changes over 5 and 20 sessions or observations. For ratios, the change is the ending ratio divided by its starting value, minus one, expressed as a percentage. Increasing volatility ratios and widening credit spreads are red. The other numeric views use green for increases and red for decreases.
 
 | Key | Interpretation |
 | --- | --- |
@@ -37,8 +39,16 @@ Both rows show changes over 5 and 20 trading sessions. For ratios, the change is
 | XLY / XLP | Consumer discretionary relative to consumer staples. |
 | RSP / SPY | Equal-weight S&P 500 relative to cap-weighted exposure. The EW badge summarizes the 20-session change using the same ±0.5% band. |
 | SPY | Standalone performance of the equity benchmark. |
+| VIX / VIX3M | Current ratio of 30-day to three-month implied volatility, plus its percentage changes. Above 1, near-term volatility exceeds three-month volatility. [Cboe term structure](https://www.cboe.com/tradable_products/vix/term_structure) |
+| HY OAS | ICE BofA US High Yield Index Option-Adjusted Spread, from [FRED BAMLH0A0HYM2](https://fred.stlouisfed.org/series/BAMLH0A0HYM2). The level and both changes are in basis points. One percentage point equals 100 bp. The key uses published weekday values, skipping missing releases and weekend month-end marks. |
+| IWM / SPY | Russell 2000 small caps relative to the S&P 500. |
+| QQQ / SPY | Nasdaq-100 relative to the S&P 500. |
+| Cu / Au | Copper futures (`HG=F`) relative to gold futures (`GC=F`). Contract rolls can affect this reading. |
+| HYG / IEF | High yield corporate bonds relative to 7–10 year US Treasuries. Both interest rates and duration affect this ETF ratio. |
 
-The rule describes relative price moves. It is an unvalidated heuristic and cannot measure fund subscriptions or redemptions. The sector baskets are a selection, and gold may move for reasons unrelated to investor risk appetite.
+The RISK rule is unchanged. The six additional views are independent of it. The rule is an unvalidated heuristic and cannot measure fund subscriptions or redemptions. The sector baskets are a selection, and gold may move for reasons unrelated to investor risk appetite.
+
+The plugin requests spread data directly from FRED only when HY OAS is displayed. The package contains no downloaded market data. See the [ICE Data Indices series notes](https://fred.stlouisfed.org/series/BAMLH0A0HYM2) for usage and redistribution terms.
 
 ### Upgrading from 2.0
 

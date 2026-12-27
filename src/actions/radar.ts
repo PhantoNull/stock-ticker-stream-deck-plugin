@@ -1,13 +1,14 @@
 import streamDeck, {
-  type KeyAction, type KeyDownEvent, SingletonAction, type WillAppearEvent, type WillDisappearEvent
+  type KeyAction, type KeyDownEvent, type SendToPluginEvent, SingletonAction,
+  type PropertyInspectorDidAppearEvent, type WillAppearEvent, type WillDisappearEvent
 } from "@elgato/streamdeck";
 import { MarketError } from "../api/providers.ts";
-import { getRadar } from "../api/radar.ts";
-import { radarSvg, radarViews } from "../render/radar.ts";
+import { getReading, radarViews } from "../api/radar.ts";
+import { radarSvg } from "../render/radar.ts";
 import { buildMessageSvg } from "../render/tiles.ts";
 
-type Settings = { view?: number };
-type Tile = { action: KeyAction<Settings>; view: number; revision: number };
+type Settings = { view?: number; pinned?: boolean };
+type Tile = { action: KeyAction<Settings>; view: number; pinned: boolean; revision: number; image?: string };
 
 export class RiskRadar extends SingletonAction<Settings> {
   override readonly manifestId = "com.exension.stocks.v2.radar";
@@ -23,7 +24,10 @@ export class RiskRadar extends SingletonAction<Settings> {
   override onWillAppear(ev: WillAppearEvent<Settings>): void {
     if (!ev.action.isKey()) return;
     const view = ev.payload.settings.view ?? 0;
-    const tile = {action: ev.action, view: Number.isInteger(view) && radarViews[view] ? view : 0, revision: 0};
+    const tile = {
+      action: ev.action, view: Number.isInteger(view) && radarViews[view] ? view : 0,
+      pinned: ev.payload.settings.pinned === true, revision: 0
+    };
     this.visible.set(ev.action.id, tile);
     this.refresh(tile);
   }
@@ -34,21 +38,53 @@ export class RiskRadar extends SingletonAction<Settings> {
 
   override onKeyDown(ev: KeyDownEvent<Settings>): void {
     const tile = this.visible.get(ev.action.id);
-    if (!tile) return;
+    if (!tile || tile.pinned) return;
     tile.view = (tile.view + 1) % radarViews.length;
-    void tile.action.setSettings({ view: tile.view }).catch(() => streamDeck.logger.warn("Radar view not saved"));
+    this.save(tile);
+  }
+
+  override onPropertyInspectorDidAppear(ev: PropertyInspectorDidAppearEvent<Settings>): void {
+    const tile = this.visible.get(ev.action.id);
+    if (tile) this.notify(tile);
+  }
+
+  override onSendToPlugin(ev: SendToPluginEvent<Settings, Settings>): void {
+    const tile = this.visible.get(ev.action.id);
+    if (!tile || !ev.payload) return;
+    const {view, pinned} = ev.payload;
+    if (typeof view === "number" && Number.isInteger(view) && radarViews[view]) tile.view = view;
+    else if (typeof pinned === "boolean") tile.pinned = pinned;
+    else return;
+    this.save(tile);
+  }
+
+  private notify(tile: Tile): void {
+    if (streamDeck.ui.action?.id !== tile.action.id) return;
+    const {view, pinned, image} = tile;
+    void streamDeck.ui.sendToPropertyInspector({ view, pinned, image })
+      .catch(() => streamDeck.logger.warn("Radar inspector unavailable"));
+  }
+
+  private save(tile: Tile): void {
+    void tile.action.setSettings({ view: tile.view, pinned: tile.pinned })
+      .catch(() => streamDeck.logger.warn("Radar view not saved"));
+    tile.image = undefined;
+    this.notify(tile);
     this.refresh(tile);
   }
 
   private refresh(tile: Tile): void {
     const revision = ++tile.revision;
     const {action, view} = tile;
-    void getRadar()
+    const [title, field] = radarViews[view];
+    void getReading(field)
       .then(snapshot => radarSvg(snapshot, view))
-      .catch(error => buildMessageSvg("RADAR", error instanceof MarketError ? error.message : "OFFLINE"))
+      .catch(error => buildMessageSvg(title, error instanceof MarketError ? error.message : "OFFLINE"))
       .then(svg => {
         if (tile.revision !== revision || this.visible.get(action.id) !== tile) return;
-        return action.setImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+        tile.image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        this.notify(tile);
+        return action.setImage(tile.image);
       })
       .catch(() => streamDeck.logger.warn("Radar image not sent"));
   }
