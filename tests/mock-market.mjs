@@ -19,7 +19,7 @@ globalThis.fetch = async (url, init) => {
   if (url.pathname.endsWith("/FAIL")) throw new Error("simulated-private-key");
   if (url.searchParams.get("range") === "3mo") {
     const today = Math.floor(Date.now() / 86_400_000) * 86_400;
-    const timestamp = Array.from({length: 22}, (_, i) => today + (i - 21) * 86400 + 15 * 3600);
+    const timestamp = Array.from({length: 44}, (_, i) => today + (i - 43) * 86400 + 15 * 3600);
     return Response.json({chart: {result: [{
       meta: {currentTradingPeriod: {regular: {start: today + 14 * 3600, end: today + 21 * 3600}}},
       timestamp, indicators: {adjclose: [{adjclose: timestamp.map((_, i) => 100 + i)}]}

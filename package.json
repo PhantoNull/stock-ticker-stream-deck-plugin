@@ -1,13 +1,13 @@
 {
   "name": "stock-ticker-stream-deck-plugin",
   "private": true,
-  "version": "2.3.1",
+  "version": "2.4.0",
   "engines": {
     "node": ">=24"
   },
   "description": "Official Stream Deck SDK implementation of the stock ticker plugin.",
   "scripts": {
-    "preview": "node scripts/preview.mjs",
+    "preview": "node scripts/preview.mjs && node scripts/wall-preview.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "bundle": "esbuild src/plugin.ts --bundle --platform=node --target=node24 --format=cjs --outfile=com.exension.stocks.v2.sdPlugin/bin/plugin.js",

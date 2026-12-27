@@ -2,8 +2,8 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
-  "Description": "Stream Deck plugin for stock quotes and multi-view charts.",
-  "Version": "2.3.1.0",
+  "Description": "Stock quotes, risk indicators, panoramic charts and sector heatmaps.",
+  "Version": "2.4.0.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",
@@ -62,6 +62,23 @@
       "States": [
         {
           "Image": "imgs/defaultImage",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "com.exension.stocks.v2.wall",
+      "Name": "Market Wall",
+      "Tooltip": "Place side by side for a panoramic chart. Add more keys for a synchronized sector heatmap.",
+      "PropertyInspectorPath": "ui/wall.html",
+      "Icon": "imgs/wall",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/wallKey",
           "ShowTitle": false
         }
       ]

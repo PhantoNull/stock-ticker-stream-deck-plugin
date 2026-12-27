@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src ws://127.0.0.1:*; form-action 'none'; base-uri 'none'" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Market Wall</title>
+  <link rel="stylesheet" href="css/local.css" />
+  <link rel="stylesheet" href="css/wall.css" />
+</head>
+<body>
+  <fieldset disabled>
+    <label for="focus">Chart</label>
+    <div class="row">
+      <select id="focus"></select>
+      <button value="5">5D</button>
+      <button value="20">20D</button>
+      <button value="40">40D</button>
+    </div>
+    <span id="mode">Display</span>
+    <div class="row">
+      <label><input id="relative" type="checkbox" />vs SPY</label>
+      <label><input id="wide" type="checkbox" /><span id="full">Full row</span></label>
+    </div>
+    <small id="date"></small>
+    <div id="chart" role="img" aria-label="Market Wall"></div>
+    <small id="hint" role="status"></small>
+  </fieldset>
+  <script src="wall.js"></script>
+</body>
+</html>

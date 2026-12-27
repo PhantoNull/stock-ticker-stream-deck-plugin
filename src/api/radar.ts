@@ -6,10 +6,10 @@ type Prices = Record<Ticker, Map<string, number>>;
 
 type History = Map<string, number>;
 
-function sessionDates(calendar: History, series: History[], now: number) {
-  const dates = [...calendar.keys()].sort().slice(-21);
+export function sessionDates(calendar: History, series: History[], now: number, sessions = 20) {
+  const dates = [...calendar.keys()].sort().slice(-(sessions + 1));
   const date = dates.at(-1);
-  if (!date || dates.length !== 21) throw new MarketError("NO DATA");
+  if (!date || dates.length !== sessions + 1) throw new MarketError("NO DATA");
   // Never shorten the window for a missing quote or mix different sessions.
   const end = Date.parse(date + "T21:00:00Z");
   if (!Number.isFinite(end) || date > new Date(now).toISOString().slice(0, 10)) throw new MarketError("NO DATA");

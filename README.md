@@ -1,6 +1,29 @@
 # Stocks for Stream Deck
 
-Track one instrument per button on Stream Deck 7.1 or newer. Choose a view in the property inspector or press the button to cycle through price, day, month and year. Visible buttons refresh every five minutes.
+Build a market dashboard on Stream Deck 7.1 or newer. Use **Market Wall** for a panoramic chart and sector map, **Risk Radar** for cross-asset comparisons and **Stocks** for individual quotes.
+
+![Market Wall on a 15-key deck, synthetic example](./docs/market-wall.svg)
+
+### Market Wall (2.4)
+
+Create a new page and drag **Market Wall** onto each free key, starting at the top left. On a 15-key deck keep Back in the lower left. The first three adjacent keys display one chart. The remaining eleven show the [US sector ETFs](https://www.ssga.com/us/en/institutional/capabilities/equities/sector-investing/select-sector-etfs) in fixed positions. A single key also works.
+
+| Press | Result |
+| --- | --- |
+| Left chart key | Cycle 5, 20 and 40 completed sessions across the page |
+| Right chart key, if present | Switch the map between adjusted returns and relative performance against SPY |
+| Middle chart key | Reset the chart to SPY |
+| Sector | Chart that sector. A gold outline marks it. Press it again to return to SPY |
+
+Select any Wall key in Stream Deck to set the chart, period, comparison and **Full row**. The first gap or row boundary ends the chart. Full row removes the three-key cap. Additional chart labels show cumulative performance through the indicated session. After the eleven sectors, larger decks can display twelve additional ETF comparisons. The wall uses visible keys on one device in reading order. Settings are shared on that page.
+
+**RISING** counts displayed sectors with a positive return. **BEAT SPY** counts those outperforming SPY. **PARTIAL** means a sector is missing. In comparison mode, sector percentages and lines show changes in the ETF/SPY ratio. SPY itself always shows its own return. The dashed line marks the starting value. Each mini chart uses its own vertical scale. Color intensity reflects the size of the move.
+
+Yahoo adjusted closes are checked every 15 minutes using SPY dates. The EOD date is the observation date. These are historical returns and do not measure cash flows. Both screenshots in this document use synthetic prices.
+
+### Individual quotes
+
+Choose a view in the property inspector or press the button to cycle through price, day, month and year. Visible quote buttons refresh every five minutes.
 
 ![Eight example keys rendered with synthetic prices](./docs/tiles.svg)
 

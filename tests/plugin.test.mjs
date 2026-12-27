@@ -112,6 +112,30 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   configure({pinned: false});
   radar("keyDown", {});
   await waitFor("setSettings", m => m.context === "radar" && m.payload.view === 0 && !m.payload.pinned);
+  const wall = (event, column, settings = {}) => socket.send(JSON.stringify({
+    action: manifest.Actions[2].UUID, event, context: "wall" + column, device: "device",
+    payload: event === "sendToPlugin" ? settings : {controller: "Keypad", coordinates: {row: 0, column}, settings}
+  }));
+  const displayed = (column, text) => waitFor("setImage", m => m.context === "wall" + column && image(m).includes(text));
+  for (const column of [3,0,2,1]) wall("willAppear", column);
+  await displayed(0, "SPY");
+  await displayed(1, "RISING");
+  await displayed(3, "XLK");
+  wall("propertyInspectorDidAppear", 3);
+  await waitFor("sendToPropertyInspector", m => m.payload.images?.length === 3);
+  wall("keyDown", 3);
+  await displayed(0, "XLK");
+  wall("keyDown", 2);
+  await displayed(1, "BEAT SPY");
+  wall("keyDown", 0);
+  await displayed(0, "40D");
+  wall("sendToPlugin", 3, {days: 5});
+  await waitFor("setSettings", m => m.context === "wall1" && m.payload.days === 5 && m.payload.relative);
+  await displayed(0, "5D");
+  wall("willDisappear", 1);
+  await waitFor("sendToPropertyInspector", m => m.payload.images?.length === 1 && m.payload.size === 3);
+  await displayed(2, "XLK");
+  for (const column of [0,2,3]) wall("willDisappear", column);
   for (const m of messages.filter(m => m.event !== "setGlobalSettings")) {
     assert.ok(!JSON.stringify(m).includes(apiKey), "Credential leaked to " + m.event);
   }
