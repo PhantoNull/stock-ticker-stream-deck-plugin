@@ -1,3 +1,4 @@
+import { activeTheme, onThemeChange } from "./theme.ts";
 import streamDeck, {
   type KeyAction, type KeyDownEvent, type SendToPluginEvent, SingletonAction,
   type PropertyInspectorDidAppearEvent, type WillAppearEvent, type WillDisappearEvent
@@ -16,9 +17,11 @@ export class RiskRadar extends SingletonAction<Settings> {
 
   constructor() {
     super();
-    setInterval(() => {
+    const refresh = () => {
       for (const tile of this.visible.values()) this.refresh(tile);
-    }, 15 * 60_000).unref();
+    };
+    onThemeChange(refresh);
+    setInterval(refresh, 15 * 60_000).unref();
   }
 
   override onWillAppear(ev: WillAppearEvent<Settings>): void {
@@ -77,9 +80,9 @@ export class RiskRadar extends SingletonAction<Settings> {
     const revision = ++tile.revision;
     const {action, view} = tile;
     const [title, field] = radarViews[view];
-    void getReading(field)
-      .then(snapshot => radarSvg(snapshot, view))
-      .catch(error => buildMessageSvg(title, error instanceof MarketError ? error.message : "OFFLINE"))
+    void activeTheme().then(theme => getReading(field)
+      .then(snapshot => radarSvg(snapshot, view, theme))
+      .catch(error => buildMessageSvg(title, error instanceof MarketError ? error.message : "OFFLINE", theme)))
       .then(svg => {
         if (tile.revision !== revision || this.visible.get(action.id) !== tile) return;
         tile.image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -96,7 +96,7 @@ async function main(config: Config, state: State) {
     key("Portfolio", card("PRIVATE", "Portfolio", state.hidden ? "HIDDEN" : "VISIBLE", "gold")),
     key("Flows", card("ETF", "Flows", "WEEKLY", "up")),
     key("Charts", card("CANDLES", "Charts", config.watch[0])),
-    key("theme", card("THEME", config.theme, "CHANGE")),
+    key("theme", card("THEME", config.theme, "GLOBAL")),
     key("Calendar", market)
   ];
 }

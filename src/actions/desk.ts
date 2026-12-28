@@ -7,7 +7,8 @@ import streamDeck, {
   type WillAppearEvent,
   type WillDisappearEvent
 } from "@elgato/streamdeck";
-import { readDesk, writeDesk } from "./credentials.ts";
+import { writeDesk } from "./credentials.ts";
+import { configSaved, loadConfig } from "./theme.ts";
 import { configure, defaults, describeConfig, views, type Config, type View } from "../api/desk-config.ts";
 import { alerts, validSymbol } from "../api/research.ts";
 import { problem } from "../api/wall.ts";
@@ -65,9 +66,9 @@ export class MarketDesk extends SingletonAction {
   }
 
   private load() {
-    return (this.loaded ??= readDesk()
-      .then((raw) => {
-        if (raw) this.config = JSON.parse(raw) as Config;
+    return (this.loaded ??= loadConfig()
+      .then((config) => {
+        this.config = config;
       })
       .catch((error) => {
         this.loaded = undefined;
@@ -172,6 +173,7 @@ export class MarketDesk extends SingletonAction {
         await writeDesk(JSON.stringify(next));
         if (next.positions !== this.config.positions)
           for (const board of this.boards.values()) board.state.hidden = true;
+        configSaved(this.config, next);
         this.config = next;
         b.notice = "OK";
         this.notify(b);

@@ -5,6 +5,7 @@ function connectElgatoStreamDeckSocket(port, uuid, registerEvent, info, actionIn
   const $ = (id) => document.getElementById(id);
   const fields = document.querySelector("fieldset");
   document.documentElement.lang = tr("en", "it");
+  $("theme").title = tr("Applies to Desk, Radar, Wall and Stocks", "Vale per Desk, Radar, Wall e Stocks");
   const section = $("section");
   const labels = {
     preview: tr("Preview", "Anteprima"),

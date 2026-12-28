@@ -18,7 +18,7 @@ const body = tiles.map((tile, i) => {
   const position = i < 10 ? i : i + 1;
   const x = 20 + position % 5 * 164;
   const y = 20 + Math.floor(position / 5) * 164;
-  const svg = tile.replaceAll(/(sky|wash|heat)/g, "$1"+i);
+  const svg = tile.replaceAll(/(shade|wash|heat)/g, "$1"+i);
   return `<g transform="translate(${x} ${y})"><rect x="-4" y="-4" width="152" height="152" rx="19" fill="#06080D"/>
 <clipPath id="w${i}"><rect width="144" height="144" rx="16"/></clipPath><g clip-path="url(#w${i})">${svg}</g></g>`;
 });

@@ -1,3 +1,4 @@
+import { activeTheme, onThemeChange } from "./theme.ts";
 import streamDeck, {
   type KeyAction, type KeyDownEvent, type PropertyInspectorDidAppearEvent, type SendToPluginEvent,
   SingletonAction, type WillAppearEvent, type WillDisappearEvent
@@ -29,9 +30,11 @@ export class MarketWall extends SingletonAction<Stored> {
 
   constructor() {
     super();
-    setInterval(() => {
+    const refresh = () => {
       for (const board of this.boards.values()) this.schedule(board);
-    }, 15 * 60_000).unref();
+    };
+    onThemeChange(refresh);
+    setInterval(refresh, 15 * 60_000).unref();
   }
 
   override onWillAppear(ev: WillAppearEvent<Stored>) {
@@ -110,12 +113,14 @@ export class MarketWall extends SingletonAction<Stored> {
     const { settings, keys, width } = describe(board);
     let date = "";
     let frames: string[];
+    const theme = await activeTheme();
+    if (board.revision !== revision) return;
     try {
       const data = await snapshot(settings, keys.length - width);
       date = data.date;
-      frames = wallImages(settings, width, keys.length, data);
+      frames = wallImages(settings, width, keys.length, data, theme);
     } catch (error) {
-      frames = keys.map(() => buildMessageSvg("WALL", problem(error)));
+      frames = keys.map(() => buildMessageSvg("WALL", problem(error), theme));
     }
     if (board.revision !== revision) return;
     const images = frames.map(svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));

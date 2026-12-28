@@ -1,5 +1,5 @@
 import { validSymbol, type Holding, type Flow } from "./research.ts";
-import { themes, type Theme } from "../render/desk.ts";
+import { themes, type Theme } from "../render/style.ts";
 
 export const views = [
   "Home",

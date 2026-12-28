@@ -3,7 +3,7 @@
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
   "Description": "Stock quotes, sector rotation, macro data, charts, calendars and a personal portfolio.",
-  "Version": "3.0.0.0",
+  "Version": "3.0.1.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",

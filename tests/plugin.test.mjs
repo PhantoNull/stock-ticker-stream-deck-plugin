@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { defaults } from "../src/api/desk-config.ts";
+import { palettes } from "../src/render/style.ts";
 import { WebSocketServer } from "ws";
 
 const dir = "com.exension.stocks.v2.sdPlugin";
@@ -61,7 +63,7 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   appear({symbol: "AAPL", apiKey, provider: "finnhub", view: 2});
   appear({symbol: "OTHER", apikey: apiKey, provider: "yahoo"}, "other");
   const request = await waitFor("getGlobalSettings");
-  socket.send(JSON.stringify({event: "didReceiveGlobalSettings", id: request.id, payload: {settings: {}}}));
+  socket.send(JSON.stringify({event: "didReceiveGlobalSettings", id: request.id, payload: {settings: {desk: JSON.stringify({...defaults, theme:"Ocean"})}}}));
   const globals = await waitFor("setGlobalSettings");
   const migrated = await waitFor("setSettings", m => m.context === "key");
   assert.equal(globals.payload.finnhubKeys[migrated.payload.keyId], apiKey);
@@ -69,6 +71,7 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   assert.equal(other.payload.keyId, migrated.payload.keyId);
   const fallback = await waitFor("setImage", m => image(m).includes("ACCESS"));
   assert.match(image(fallback), /110\.00/);
+  assert.ok(image(fallback).includes(palettes.Ocean.base), "Startup before Desk is visible");
   send("propertyInspectorDidAppear");
   await waitFor("sendToPropertyInspector", m => m.payload.hasKey);
   send("keyDown", {settings: {}});
@@ -148,10 +151,27 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   await waitFor("setImage",m=>m.context==="desk5" && image(m).includes("Rotate"));
   desk("propertyInspectorDidAppear",5);
   await waitFor("sendToPropertyInspector",m=>m.payload.images?.length===14);
+  // Keep different action types visible, including a quote that is still in flight.
+  wall("willAppear", 0);
+  await displayed(0, palettes.Ocean.base);
+  appear({symbol: "LATE", provider:"yahoo"}, "late");
+  await delay(30);
+  const mark = messages.length;
+  desk("keyDown",12); // Ocean -> Night
+  for (const id of ["desk5", "desk12", "other", "late", "radar", "wall0"]) {
+    await waitFor("setImage", m => m.context === id && messages.indexOf(m) >= mark && image(m).includes(palettes.Night.base));
+  }
+  assert.ok(!messages.slice(mark).some(m => m.event === "setImage" && m.context === "late" && image(m).includes(palettes.Ocean.base)));
+  wall("willDisappear", 0);
+  desk("sendToPlugin",5,{field:"theme",value:"Mono"});
+  await waitFor("setImage", m => m.context === "desk12" && image(m).includes(">Mono<"));
+  wall("willAppear", 0);
+  await displayed(0, palettes.Mono.base);
+  wall("willDisappear", 0);
   desk("keyDown",5);
   await waitFor("setImage",m=>m.context==="desk2" && image(m).includes("XLK"));
   desk("sendToPlugin",5,{field:"positions",value:"MOCK,2,111.22,TECH"});
-  const saved=await waitFor("setGlobalSettings",m=>m.payload.desk);
+  const saved=await waitFor("setGlobalSettings",m=>JSON.parse(m.payload.desk).positions.length);
   assert.deepEqual(saved.payload.finnhubKeys,restored.payload.finnhubKeys);
   desk("sendToPlugin",5,{view:"Portfolio"});
   await waitFor("setImage",m=>m.context==="desk0" && image(m).includes("Reveal"));

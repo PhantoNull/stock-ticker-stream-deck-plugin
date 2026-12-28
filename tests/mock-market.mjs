@@ -15,7 +15,7 @@ globalThis.fetch = async (url, init) => {
     if (url.pathname.endsWith("/market-status")) return Response.json({session: "regular"});
     return new Response(null, {status: 403});
   }
-  if (url.pathname.endsWith("/SLOW")) await delay(250);
+  if (/\/(SLOW|LATE)$/.test(url.pathname)) await delay(250);
   if (url.pathname.endsWith("/FAIL")) throw new Error("simulated-private-key");
   if (url.searchParams.get("range") === "3mo") {
     const today = Math.floor(Date.now() / 86_400_000) * 86_400;

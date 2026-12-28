@@ -1,3 +1,4 @@
+import { activeTheme, onThemeChange } from "./theme.ts";
 import streamDeck, {
   type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent,
   type PropertyInspectorDidAppearEvent, type SendToPluginEvent, SingletonAction,
@@ -43,11 +44,13 @@ export class StocksAction extends SingletonAction<Stored> {
 
   constructor() {
     super();
-    setInterval(() => {
+    const refresh = () => {
       for (const tile of this.visible.values()) {
         if (tile.settings.symbol && tile.preview) this.refresh(tile);
       }
-    }, 5 * 60_000).unref();
+    };
+    onThemeChange(refresh);
+    setInterval(refresh, 5 * 60_000).unref();
   }
 
   override onWillAppear(ev: WillAppearEvent<Stored>): void {
@@ -189,12 +192,12 @@ export class StocksAction extends SingletonAction<Stored> {
             notice = error instanceof MarketError && error.message === "ACCESS" ? "ACCESS" : "NO CHART";
           }
         }
-        svg = buildTileSvg({ symbol: label, view, quoteResult, series, warning: notice });
+        svg = buildTileSvg({ symbol: label, view, quoteResult, series, warning: notice }, await activeTheme());
       } catch (error) {
         if (!current()) return;
         notice = error instanceof MarketError ? error.message : "OFFLINE";
         streamDeck.logger.warn(`${provider} view ${view} unavailable (${notice})`);
-        svg = buildMessageSvg(label, notice);
+        svg = buildMessageSvg(label, notice, await activeTheme());
       }
     }
     if (!current()) return;

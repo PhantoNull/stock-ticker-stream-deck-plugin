@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {layout, options, snapshot, tap, trend, instruments} from "../src/api/wall.ts";
+import {palettes} from "../src/render/style.ts";
 import {wallImages} from "../src/render/wall.ts";
 
 test("the panorama never spans gaps, different rows or a navigation key", () => {
@@ -56,7 +57,7 @@ test("a missing sector is isolated and never counted as a loser", async t => {
   const frames = wallImages(settings,3,5,data);
   assert.match(frames[0],/>XLK</);
   assert.match(frames[1],/PARTIAL/);
-  assert.match(frames[3],/#FFD67A/);
+  assert.ok(frames[3].includes('stroke="' + palettes.Night.gold + '"'));
   assert.match(frames[4],/LIMIT/);
   assert.ok(frames.every(s=>!/NaN|Infinity|undefined/.test(s)));
   const paths = frames.slice(0,3).map(s=>s.match(/<polyline points="([^"]+)"/)[1]);

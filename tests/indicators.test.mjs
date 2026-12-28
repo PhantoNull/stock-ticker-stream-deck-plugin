@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { getReading, radarViews, ratioReading, spreadReading } from "../src/api/radar.ts";
 import { parseHighYield } from "../src/api/providers.ts";
+import { palettes } from "../src/render/style.ts";
 import { radarSvg } from "../src/render/radar.ts";
 
 const now = Date.parse("2026-03-05T22:00Z");
@@ -43,7 +44,7 @@ test("HY OAS uses basis point differences and its own reporting date", () => {
   assert.deepEqual(data, {date: days[20], level:355, short:-34, long:-22});
   const svg = radarSvg(data, 7);
   assert.match(svg, /355 bp/);
-  assert.match(svg, /#63E7B3">-34 bp/);
+  assert.ok(svg.includes(palettes.Night.up + '">-34 bp'));
   assert.match(svg, /FRED · 05\/03/);
   assert.throws(() => spreadReading(series, now + 6*86400000), /STALE/);
 });
@@ -52,9 +53,9 @@ test("volatility shows the current ratio and colors increasing pressure red", ()
   const data = {date: days[20], level: 1.075, short: 2, long: -3};
   const svg = radarSvg(data, 6);
   assert.match(svg, />1\.075</);
-  assert.match(svg, /#FF8793">\+2\.00%/);
-  assert.match(svg, /#63E7B3">-3\.00%/);
-  assert.match(radarSvg(data, 11), /#63E7B3">\+2\.00%/);
+  assert.ok(svg.includes(palettes.Night.down + '">+2.00%'));
+  assert.ok(svg.includes(palettes.Night.up + '">-3.00%'));
+  assert.ok(radarSvg(data, 11).includes(palettes.Night.up + '">+2.00%'));
 });
 
 test("all added pairs use the intended symbols and share cached requests even if FRED is down", async t => {
