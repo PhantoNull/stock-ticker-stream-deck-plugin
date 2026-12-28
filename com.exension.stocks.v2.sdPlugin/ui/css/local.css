@@ -1,18 +1,63 @@
-body,
-.localbody {
-  height: 100%;
-  padding: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+body {
   margin: 0;
-  -webkit-overflow-scrolling: touch;
+  color-scheme: dark;
+  background: #2d2d2d;
+  color: #d8d8d8;
+  font: 12px system-ui, sans-serif;
 }
-
-.localbody {
-  width: 350px;
-  margin: 0 auto;
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 7px 10px;
+  align-items: center;
 }
-
-.hidden {
-  display: block;
+label { text-align: right; color: #bcbcbc; }
+input, select, button {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #424242;
+  color: inherit;
+  font: inherit;
+  padding: 5px 7px;
 }
+/* Stream Deck 8 on Windows can show a blank native popup. Keep the
+   select and render its picker inside the inspector on supported engines. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select, select::picker(select) { appearance: base-select; }
+  select::picker(select) {
+    box-sizing: border-box;
+    max-height: min(126px, 70vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    background: #343434;
+    color: #f1f1f1;
+    font: inherit;
+    border: 1px solid #686868;
+    border-radius: 4px;
+    padding: 2px;
+  }
+  select option { box-sizing: border-box; min-height: 24px; padding: 3px 6px; }
+  select option:checked { background: #34516e; }
+  select option:hover, select option:focus-visible { background: #515151; }
+}
+#symbol { text-transform: uppercase; }
+#pinned { justify-self: start; margin: 0; width: 16px; height: 16px; accent-color: #c8e2ff; }
+input::placeholder { color: #bfbfbf; }
+#controls, #detail { grid-column: 2; }
+#view-label { text-align: right; color: #bcbcbc; }
+#views { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 3px; }
+#views button { padding-inline: 2px; }
+#views button[aria-pressed="true"] { background: #c8e2ff; color: #102437; font-weight: 600; }
+#preview { justify-self: end; border-radius: 7px; }
+#status { color: #ffd27a; font-weight: 500; }
+#detail { line-height: 1.4; }
+#timestamp { font-variant-numeric: tabular-nums; }
+button { cursor: pointer; border-color: #666; }
+button:enabled:hover { background: #525252; }
+button:disabled { opacity: .55; cursor: default; }
+small { line-height: 1.45; font-size: 11px; color: #bbb; }

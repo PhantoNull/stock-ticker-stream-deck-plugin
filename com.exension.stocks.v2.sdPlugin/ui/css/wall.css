@@ -1,0 +1,11 @@
+fieldset { grid-template-columns: 61px minmax(0, 1fr); gap: 5px 10px; }
+.row, .row label, #chart { display: flex; align-items: center; gap: 4px; }
+.row label { color: #eee; cursor: pointer; margin-right: 6px; }
+.row input { accent-color: #50f2c2; margin: 0; width: 15px; height: 15px; }
+#focus { flex: 1; }
+#date, #mode { text-align: right; color: #bcbcbc; }
+button { padding: 5px; }
+button[aria-pressed="true"] { color: #04261d; background: #50f2c2; font-weight: 700; }
+#chart { min-height: 54px; }
+#chart img { min-width: 0; max-width: 60px; width: 100%; border-radius: 6px; }
+#hint { grid-column: 1 / -1; line-height: 1.3; }

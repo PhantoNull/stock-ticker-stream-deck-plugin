@@ -3,7 +3,10 @@
 .DS_Store
 /.documentation/
 /.vscode/.tmp/
-/release/*.streamDeckPlugin
+/release/
+*.log
+.env
+.env.*
 /node_modules/
 /com.exension.stocks.v2.sdPlugin/bin/
 /com.exension.stocks.v2.sdPlugin/logs/

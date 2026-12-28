@@ -2,8 +2,8 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
-  "Description": "Stream Deck plugin for stock quotes and multi-view charts.",
-  "Version": "2.0.1.0",
+  "Description": "Stock quotes, sector rotation, macro data, charts, calendars and a personal portfolio.",
+  "Version": "3.0.1.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",
@@ -12,8 +12,7 @@
   "SupportURL": "https://github.com/PhantoNull/stock-ticker-stream-deck-plugin/issues",
   "CodePath": "bin/plugin.js",
   "Nodejs": {
-    "Version": "24",
-    "Debug": "enabled"
+    "Version": "24"
   },
   "SDKVersion": 2,
   "Software": {
@@ -33,6 +32,9 @@
     {
       "UUID": "com.exension.stocks.v2.symbol",
       "Name": "Stocks",
+      "Controllers": [
+        "Keypad"
+      ],
       "Tooltip": "Stock quotes and multi-view charts.",
       "Icon": "imgs/icon",
       "PropertyInspectorPath": "ui/stocks.html",
@@ -44,6 +46,57 @@
           "TitleAlignment": "middle",
           "TitleColor": "#ffffff",
           "FontSize": 10
+        }
+      ]
+    },
+    {
+      "UUID": "com.exension.stocks.v2.radar",
+      "Name": "Risk Radar",
+      "Tooltip": "Compare volatility, credit, equity sectors and metals over 5 and 20 sessions. Tap to cycle or pin a view.",
+      "PropertyInspectorPath": "ui/radar.html",
+      "Icon": "imgs/icon",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/defaultImage",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "com.exension.stocks.v2.wall",
+      "Name": "Market Wall",
+      "Tooltip": "Place side by side for a panoramic chart. Add more keys for a synchronized sector heatmap.",
+      "PropertyInspectorPath": "ui/wall.html",
+      "Icon": "imgs/wall",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/wallKey",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "com.exension.stocks.v2.desk",
+      "Name": "Market Desk",
+      "Tooltip": "Fill a page with Market Desk keys for an interactive dashboard. Tap a module to open it.",
+      "PropertyInspectorPath": "ui/desk.html",
+      "Icon": "imgs/desk",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/deskKey",
+          "ShowTitle": false
         }
       ]
     }

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src ws://127.0.0.1:*; form-action 'none'; base-uri 'none'" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Risk Radar</title>
+  <link rel="stylesheet" href="css/local.css" />
+</head>
+<body>
+  <fieldset disabled>
+    <label for="indicator">Indicator</label>
+    <select id="indicator"></select>
+    <label for="pinned">Pin view</label>
+    <input type="checkbox" id="pinned" />
+    <img id="preview" alt="" width="72" height="72" hidden />
+    <div id="detail" role="status">
+      <strong id="status"></strong>
+      <div id="description"></div>
+      <small id="source"></small>
+    </div>
+  </fieldset>
+  <script src="radar.js"></script>
+</body>
+</html>
