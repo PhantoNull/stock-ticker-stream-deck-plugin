@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 100 100">
+ <rect width="100" height="100" fill="#0A1120"/>
+ <path d="M14 54A36 36 0 0 1 86 54" fill="none" stroke="#5FF4CD" stroke-width="8" stroke-linecap="round"/>
+ <path d="M50 54l17-21" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="50" cy="54" r="6" fill="#fff"/>
+ <text x="50" y="87" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="700" font-size="21">DESK</text>
+</svg>

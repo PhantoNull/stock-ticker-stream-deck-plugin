@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import streamDeck from "@elgato/streamdeck";
 
-type Globals = { finnhubKeys?: Record<string, string> };
+type Globals = { finnhubKeys?: Record<string, string>; desk?: string };
 let loading: Promise<Globals> | undefined;
 
 function load(): Promise<Globals> {
@@ -27,6 +27,21 @@ export async function readKey(id: string): Promise<string> {
 
 // Serialize read-modify-write when multiple legacy keys appear together.
 let pending = Promise.resolve();
+// Keep private dashboard inputs out of exported action settings. Use the same
+// write queue as credentials, so concurrent updates never lose a key.
+export async function readDesk() {
+  return (await load()).desk;
+}
+
+export function writeDesk(desk: string) {
+  const operation = pending.then(async () => {
+    const globals = await load();
+    await streamDeck.settings.setGlobalSettings({ ...globals, desk });
+    globals.desk = desk;
+  });
+  pending = operation.catch(() => {});
+  return operation;
+}
 export function saveKey(id: string, token: string): Promise<string> {
   const operation = pending.then(async () => {
     const globals = await load();

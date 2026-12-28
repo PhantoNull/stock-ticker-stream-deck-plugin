@@ -83,6 +83,10 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   await waitFor("setImage", m => image(m).includes("OFFLINE"));
   send("sendToPlugin", {apiKey: ""});
   await waitFor("sendToPropertyInspector", m => !m.payload.hasKey);
+  await waitFor("setGlobalSettings", m => Object.keys(m.payload.finnhubKeys).length === 0);
+  send("sendToPlugin", {apiKey});
+  const restored = await waitFor("setGlobalSettings", m =>
+    Object.values(m.payload.finnhubKeys).includes(apiKey) && !m.payload.finnhubKeys[migrated.payload.keyId]);
   send("sendToPlugin", {symbol: "SLOW"});
   send("willDisappear", {controller: "Keypad"});
   await delay(400);
@@ -136,6 +140,23 @@ test("SDK handshake, secret migration, chart fallback and stale key events", {ti
   await waitFor("sendToPropertyInspector", m => m.payload.images?.length === 1 && m.payload.size === 3);
   await displayed(2, "XLK");
   for (const column of [0,2,3]) wall("willDisappear", column);
+  const desk = (event,index,body) => socket.send(JSON.stringify({
+    action:manifest.Actions[3].UUID, event, context:"desk"+index, device:"device",
+    payload:body??{controller:"Keypad", coordinates:{row:Math.floor(index/5),column:index%5}, settings:{}}
+  }));
+  for(let i=0;i<14;i++) desk("willAppear",i);
+  await waitFor("setImage",m=>m.context==="desk5" && image(m).includes("Rotate"));
+  desk("propertyInspectorDidAppear",5);
+  await waitFor("sendToPropertyInspector",m=>m.payload.images?.length===14);
+  desk("keyDown",5);
+  await waitFor("setImage",m=>m.context==="desk2" && image(m).includes("XLK"));
+  desk("sendToPlugin",5,{field:"positions",value:"MOCK,2,111.22,TECH"});
+  const saved=await waitFor("setGlobalSettings",m=>m.payload.desk);
+  assert.deepEqual(saved.payload.finnhubKeys,restored.payload.finnhubKeys);
+  desk("sendToPlugin",5,{view:"Portfolio"});
+  await waitFor("setImage",m=>m.context==="desk0" && image(m).includes("Reveal"));
+  assert.ok(!messages.some(m=>m.event!=="setGlobalSettings" && JSON.stringify(m).includes("111.22")));
+  for(let i=0;i<14;i++) desk("willDisappear",i);
   for (const m of messages.filter(m => m.event !== "setGlobalSettings")) {
     assert.ok(!JSON.stringify(m).includes(apiKey), "Credential leaked to " + m.event);
   }

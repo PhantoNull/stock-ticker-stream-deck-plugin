@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src ws://127.0.0.1:*; form-action 'none'; base-uri 'none'" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Market Desk</title>
+  <link rel="stylesheet" href="css/local.css" />
+  <link rel="stylesheet" href="css/desk.css" />
+</head>
+<body>
+  <fieldset disabled>
+    <div class="row"><select id="view" aria-label="View"></select>
+      <select id="section" aria-label="Settings"></select>
+      <select id="theme" aria-label="Theme"><option>Night</option><option>OLED</option><option>Mono</option><option>Ocean</option></select>
+    </div>
+    <div id="previewDesk"><div id="grid"></div><small id="hint"></small></div>
+    <div id="editor" hidden>
+      <textarea id="input" rows="3" spellcheck="false" autocomplete="off" aria-label="Data"></textarea>
+      <div class="row"><button id="save">Save</button><button id="edit">Edit</button><label id="mute"><input id="silent" type="checkbox"/> <span>Silent</span></label><small id="status" role="status"></small></div>
+      <small id="format"></small>
+    </div>
+  </fieldset>
+  <script src="desk.js"></script>
+</body>
+</html>

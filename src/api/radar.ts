@@ -110,6 +110,6 @@ export async function getReading(field: RadarField): Promise<Reading> {
     return { date: dates[20], short: (last / spy.get(dates[15])! - 1) * 100, long: (last / spy.get(dates[0])! - 1) * 100 };
   }
   const [left, right] = ratios[field];
-  const series = await Promise.all(["SPY", left, right].map(adjustedCloses));
+  const series = await Promise.all(["SPY", left, right].map(symbol => adjustedCloses(symbol)));
   return ratioReading(series[0], series[1], series[2]);
 }

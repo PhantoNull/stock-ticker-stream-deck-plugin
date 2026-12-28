@@ -2,8 +2,8 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.exension.stocks.v2",
   "Name": "Stocks",
-  "Description": "Stock quotes, risk indicators, panoramic charts and sector heatmaps.",
-  "Version": "2.4.0.0",
+  "Description": "Stock quotes, sector rotation, macro data, charts, calendars and a personal portfolio.",
+  "Version": "3.0.0.0",
   "Author": "PhantoNull",
   "Icon": "imgs/pluginIcon",
   "Category": "Stocks",
@@ -79,6 +79,23 @@
       "States": [
         {
           "Image": "imgs/wallKey",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "com.exension.stocks.v2.desk",
+      "Name": "Market Desk",
+      "Tooltip": "Fill a page with Market Desk keys for an interactive dashboard. Tap a module to open it.",
+      "PropertyInspectorPath": "ui/desk.html",
+      "Icon": "imgs/desk",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/deskKey",
           "ShowTitle": false
         }
       ]

@@ -25,6 +25,8 @@ export class MarketError extends Error {}
 type YahooChart = {
   timestamp?: number[];
   meta: {
+    currency?: string;
+    exchangeTimezoneName?: string;
     regularMarketPrice?: number;
     regularMarketTime?: number;
     previousClose?: number;
@@ -32,7 +34,7 @@ type YahooChart = {
     currentTradingPeriod?: { regular?: { start: number; end: number } };
   };
   indicators?: {
-    quote?: { close?: (number | null)[] }[];
+    quote?: Partial<Record<"open" | "high" | "low" | "close" | "volume", (number | null)[]>>[];
     adjclose?: { adjclose?: (number | null)[] }[];
   };
 };
@@ -46,7 +48,7 @@ const intervals = { day: "5m", month: "1d", year: "1d" };
 const ranges = { day: "1d", month: "1mo", year: "1y" };
 
 // Share pending requests too. A failed lookup must not poison the next refresh.
-function requestCache<T>() {
+export function requestCache<T>() {
   const entries = new Map<string, { until: number; result: Promise<T> }>();
   return (key: string, ttl: number, load: () => Promise<T>): Promise<T> => {
     const now = Date.now();
@@ -143,14 +145,14 @@ export async function getSeries(
   return { points, basePrice, changePercent };
 }
 
-function yahooChart(symbol: string, range: SeriesRange | "radar", timestamp?: number): Promise<YahooChart> {
-  const ttl = range === "day" ? MINUTE : range === "radar" ? 15 * MINUTE : 60 * MINUTE;
+function yahooChart(symbol: string, range: SeriesRange | "radar" | "study", timestamp?: number): Promise<YahooChart> {
+  const ttl = range === "day" ? MINUTE : range === "radar" || range === "study" ? 15 * MINUTE : 60 * MINUTE;
   const day = range !== "day" && timestamp ? Math.floor(timestamp / DAY) : 0;
   return yahooCharts(JSON.stringify([symbol, range, day]), ttl, async () => {
     const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
     url.search = new URLSearchParams({
-      interval: range === "radar" ? "1d" : intervals[range],
-      range: range === "radar" ? "3mo" : ranges[range], includePrePost: "false"
+      interval: range === "radar" || range === "study" ? "1d" : intervals[range],
+      range: range === "radar" ? "3mo" : range === "study" ? "2y" : ranges[range], includePrePost: "false"
     }).toString();
     const data = await fetchJson<{ chart?: { result?: YahooChart[] } }>(url, {
       "User-Agent": "stock-ticker-stream-deck-plugin/2"
@@ -189,8 +191,8 @@ export function highYieldSpreads(): Promise<Map<string, number>> {
   });
 }
 
-export async function adjustedCloses(symbol: string): Promise<Map<string, number>> {
-  const chart = await yahooChart(symbol, "radar");
+export async function adjustedCloses(symbol: string, extended = false): Promise<Map<string, number>> {
+  const chart = await yahooChart(symbol, extended ? "study" : "radar");
   const prices = chart.indicators?.adjclose?.[0]?.adjclose;
   const regular = chart.meta.currentTradingPeriod?.regular;
   const history = new Map<string, number>();
@@ -202,6 +204,28 @@ export async function adjustedCloses(symbol: string): Promise<Map<string, number
     if (validPrice(prices[i])) history.set(tradingDate(time), prices[i]);
   }
   return history;
+}
+
+export type Bar = { date: string; open: number; high: number; low: number; close: number; volume: number | null };
+
+export async function dailyBars(symbol: string, usdOnly = false): Promise<Bar[]> {
+  const chart = await yahooChart(symbol, "study");
+  const period = chart.meta.currentTradingPeriod?.regular;
+  const prices = chart.indicators?.quote?.[0];
+  if (!prices || !period?.start || !period.end || (usdOnly && chart.meta.currency !== "USD")) throw new MarketError("NO DATA");
+  const now = Date.now() / 1000;
+  const bars: Bar[] = [];
+  const calendar = new Intl.DateTimeFormat("en-CA", {timeZone:chart.meta.exchangeTimezoneName || "America/New_York"});
+  for (const [i,time] of (chart.timestamp ?? []).entries()) {
+    if (time > now || (time >= period.start && now < period.end + 1200)) continue;
+    const open = prices.open?.[i], high = prices.high?.[i], low = prices.low?.[i], close = prices.close?.[i];
+    if (!validPrice(open) || !validPrice(high) || !validPrice(low) || !validPrice(close)) continue;
+    const volume = prices.volume?.[i];
+    bars.push({date: calendar.format(time*1000), open, high, low, close, volume: validPrice(volume) ? volume : null});
+  }
+  if (bars.length < 2) throw new MarketError("NO DATA");
+  if (Date.now() - Date.parse(bars.at(-1)!.date) > 6 * 86400000) throw new MarketError("STALE");
+  return bars;
 }
 
 function tradingDate(seconds: number): string {

@@ -1,10 +1,53 @@
-# Stocks for Stream Deck
+![Stocks for Stream Deck · A six-key candlestick chart with volume and moving averages](./docs/cover.png)
 
-Build a market dashboard on Stream Deck 7.1 or newer. Use **Market Wall** for a panoramic chart and sector map, **Risk Radar** for cross-asset comparisons and **Stocks** for individual quotes.
+Build a market dashboard on Stream Deck 7.1 or newer. The cover uses the plugin's chart renderer with synthetic prices and an illustrated device.
 
-![Market Wall on a 15-key deck, synthetic example](./docs/market-wall.svg)
+| Action | Use it for | Keys |
+| --- | --- | --- |
+| **Market Desk** | Sector rotation, charts, macro data, calendar, alerts, portfolio and fund flows | 14 recommended |
+| **Market Wall** | Panoramic chart with a sector heatmap | 1–14 on a standard deck |
+| **Risk Radar** | Cross-asset comparisons and risk appetite | 1 per indicator |
+| **Stocks** | Individual prices and intraday charts | 1 per symbol |
+
+## Market Desk
+
+On a new page, keep Back in the lower left. Drag **Market Desk** onto the other 14 keys. The first ten keys should form two complete rows of five. Each tile opens a view. Press **Home** at the bottom right to return. You can also select a view and press the preview keys in the inspector. Smaller layouts have a **Page** key from three keys up. The full candle matrix requires the 14-key layout.
+
+| Top row | | | | |
+| --- | --- | --- | --- | --- |
+| Health | Trend | Breadth | Credit | Volatility |
+| Rotation | Macro | Alerts | Calendar | Portfolio |
+| Back | Flows | Charts | Theme | Nasdaq status |
+
+- **Rotation** compares each sector ETF with SPY over 20 sessions. Tap Ratio to display the latest five-session relative return minus the preceding five-session relative return in percentage points. Positive relative strength with rising momentum is Leading. Positive strength with falling momentum is Weakening. Negative strength with rising momentum is Improving. Negative strength with falling momentum is Lagging. Zero falls on the nonnegative side. Tap a sector to chart it.
+- **Charts** shows completed daily OHLC bars and available volume. Tap the chart for 3×2, 2×2 and 5×1 layouts. Prev and Next cycle through the watchlist. Moving averages use closing prices. The theme key cycles Night, OLED, Mono and Ocean across Market Desk.
+- **Macro** shows Treasury yields and the 10Y minus 2Y spread from [FRED](https://fred.stlouisfed.org/series/DGS10), plus Yahoo index, futures, crypto and FX data. Tap a value for 1, 5 or 20 observations. The line covers up to 21 closes. Each key uses its own date. Treasury changes are in basis points. Futures rollovers can affect comparisons.
+- **Alerts** checks the latest completed observation while Market Desk is visible. It detects 20-session RISK transitions, VIX/VIX3M crossing above one, a five-observation HY spread increase crossing the configured threshold, daily moves, 50/200-day moving average crosses and 52-week extremes. Tap an event to acknowledge it. Silent suppresses badge emphasis. The list is a snapshot, with no background notification service or event archive.
+- **Calendar** shows a countdown to scheduled [Fed](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm), [ECB](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html), [CPI](https://www.bls.gov/schedule/news_release/cpi.htm) and [US jobs](https://www.bls.gov/schedule/news_release/empsit.htm) announcements. Local times assume the usual policy release hours. Meetings can change. Tap Next for previous quarterly EPS versus estimates. Yahoo earnings dates are indicative. TBD means no usable date or result. Nasdaq status is a cached US market indicator.
+- **Flows** shows [ICI estimated weekly ETF net issuance](https://www.ici.org/research/stats/etf_flows) in USD billions. Tap to step through the published weeks. Domestic and world equity are parts of Equity. Taxable and municipal are parts of Bond. The miniature line spans the release history. Use Import for individual ETF data from your own source.
+
+### Personal settings
+
+Select one Market Desk key, open the second menu and save one field at a time. Use decimal points. Settings are shared by all Market Desk pages on this installation.
+
+| Field | Format |
+| --- | --- |
+| Watchlist | Up to eight symbols such as `SPY, QQQ, AAPL` |
+| Alerts | Daily absolute percentage threshold and five-observation credit spread threshold in bp, e.g. `3, 25` |
+| Portfolio → Edit | One USD position per line, e.g. `AAPL, 2, 180.25, Technology`. Enter symbol, quantity, unit cost and optional sector. Up to 20 distinct long positions |
+| ETF import | One row per observation, e.g. `GLD, 2026-03-16, -12.5`. Enter ticker, date and signed USD millions. Up to 24 rows |
+
+Saving replaces the selected list. An empty portfolio or ETF input clears it. Portfolio totals use current quantities, matched closes and user-entered costs. EUR value requires a matching EUR/USD date. Returns exclude dividends, taxes, fees and realized trades. Update quantities and costs for splits. Tap Reveal to show amounts and Hide to conceal them. Leaving the view resets privacy. Holdings are stored in Stream Deck global settings on the computer, outside exported action settings. This is local storage without additional encryption. The plugin sends symbols to data providers. It does not send your position sizes or costs to those providers.
+
+### Reading Market Health
+
+The score is the rounded mean of four rounded components, each clamped to 0–100. Trend is 50 plus 10 times the SPY percentage return over 20 sessions. Breadth is the percentage of 11 sector ETFs with positive returns over that period. Credit is 50 plus 20 times the percentage change in HYG/IEF. Volatility is 50 plus 200 times one minus VIX/VIX3M. All four use aligned closes. Missing inputs suppress the composite. These experimental weights describe recent market conditions. No predictive performance is implied.
+
+Market Desk refreshes visible views every five minutes and countdowns every minute. Daily price data have a 15-minute cache. Treasury data are cached for an hour, calendars and fund data for six hours. Public feeds can change format or be delayed. No brokerage connection or trade execution is included.
 
 ### Market Wall (2.4)
+
+![Market Wall on a 15-key deck, synthetic example](./docs/market-wall.svg)
 
 Create a new page and drag **Market Wall** onto each free key, starting at the top left. On a 15-key deck keep Back in the lower left. The first three adjacent keys display one chart. The remaining eleven show the [US sector ETFs](https://www.ssga.com/us/en/institutional/capabilities/equities/sector-investing/select-sector-etfs) in fixed positions. A single key also works.
 
@@ -95,7 +138,8 @@ Link once on the development machine. Run `npm run watch` while editing, then `n
 | --- | --- |
 | `npm test` | Type check, bundle with esbuild and run offline tests, including an SDK WebSocket simulation |
 | `npm run check` | Run tests and validate with the Elgato CLI |
-| `npm run preview` | Regenerate the sample grid from the SVG renderer |
+| `npm run preview` | Regenerate the quote grid and Market Wall SVGs |
+| `node scripts/cover.mjs` | Write the synthetic cover to `release/cover.html`. Capture a 1280 × 560 viewport at 2× density as `docs/cover.png` |
 | `npm run pack` | Run all checks and write the installer to `release/` |
 
 ### Pull requests and releases
